@@ -540,38 +540,6 @@ class DexPilotOptimizer(Optimizer):
             huber_distance = huber_distance.sum()
             result = huber_distance.cpu().detach().item()
 
-            if grad.size > 0:
-                jacobians = []
-                for i, index in enumerate(self.computed_link_indices):
-                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(
-                        qpos, index
-                    )[:3, ...]
-                    link_pose = target_link_poses[i]
-                    link_rot = link_pose[:3, :3]
-                    link_kinematics_jacobian = link_rot @ link_body_jacobian
-                    jacobians.append(link_kinematics_jacobian)
-
-                # Note: the joint order in this jacobian is consistent pinocchio
-                jacobians = np.stack(jacobians, axis=0)
-                huber_distance.backward()
-                grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
-
-                # Convert the jacobian from pinocchio order to target order
-                if self.adaptor is not None:
-                    jacobians = self.adaptor.backward_jacobian(jacobians)
-                else:
-                    jacobians = jacobians[..., self.idx_pin2target]
-
-                grad_qpos = np.matmul(grad_pos, np.array(jacobians))
-                grad_qpos = grad_qpos.mean(1).sum(0)
-
-                # In the original DexPilot, γ = 2.5 × 10−3 is a weight on regularizing the Allegro angles to zero
-                # which is equivalent to fully opened the hand
-                # In our implementation, we regularize the joint angles to the previous joint angles
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
-
-                grad[:] = grad_qpos[:]
-
             return result
 
         return objective
