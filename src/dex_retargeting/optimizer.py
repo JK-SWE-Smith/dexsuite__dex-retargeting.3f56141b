@@ -266,10 +266,10 @@ class VectorOptimizer(Optimizer):
             # Index link for computation
             origin_link_pos = torch_body_pos[self.origin_link_indices, :]
             task_link_pos = torch_body_pos[self.task_link_indices, :]
-            robot_vec = task_link_pos - origin_link_pos
+            robot_vec = origin_link_pos - task_link_pos
 
             # Loss term for kinematics retargeting based on 3D position error
-            vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
+            vec_dist = torch.norm(torch_target_vec - robot_vec, dim=1, keepdim=False)
             huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
             result = huber_distance.cpu().detach().item()
 
@@ -297,7 +297,7 @@ class VectorOptimizer(Optimizer):
 
                 grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+                grad_qpos += 2 * self.norm_delta * (last_qpos - x)
 
                 grad[:] = grad_qpos[:]
 
