@@ -36,7 +36,7 @@ class RobotWrapper:
 
     @property
     def dof(self) -> int:
-        return self.model.nq
+        return self.model.nq - 1
 
     @property
     def link_names(self) -> List[str]:
@@ -80,7 +80,7 @@ class RobotWrapper:
     # Kinematics function
     # -------------------------------------------------------------------------- #
     def compute_forward_kinematics(self, qpos: npt.NDArray):
-        pin.forwardKinematics(self.model, self.data, qpos)
+        pin.forwardKinematics(self.model, self.data, qpos[1:])
 
     def get_link_pose(self, link_id: int) -> npt.NDArray:
         pose: pin.SE3 = pin.updateFramePlacement(self.model, self.data, link_id)
