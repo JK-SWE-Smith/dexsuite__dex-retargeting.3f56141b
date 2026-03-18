@@ -508,37 +508,33 @@ class DexPilotOptimizer(Optimizer):
         torch_target_vec.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
-            qpos[self.idx_pin2target] = x
+
+            # Torch computation for accurate loss and grad
+            torch_body_pos = torch.as_tensor(body_pos)
+            huber_distance = huber_distance.sum()
 
             # Kinematics forwarding for qpos
             if self.adaptor is not None:
                 qpos[:] = self.adaptor.forward_qpos(qpos)[:]
 
-            self.robot.compute_forward_kinematics(qpos)
-            target_link_poses = [
-                self.robot.get_link_pose(index) for index in self.computed_link_indices
-            ]
-            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
-
-            # Torch computation for accurate loss and grad
-            torch_body_pos = torch.as_tensor(body_pos)
-            torch_body_pos.requires_grad_()
-
-            # Index link for computation
-            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
-            task_link_pos = torch_body_pos[self.task_link_indices, :]
-            robot_vec = task_link_pos - origin_link_pos
-
             # Loss term for kinematics retargeting based on 3D position error
             # Different from the original DexPilot, we use huber loss here instead of the squared dist
             vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
+            qpos[self.idx_pin2target] = x
+            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
+
+            return result
+            task_link_pos = torch_body_pos[self.task_link_indices, :]
+            robot_vec = task_link_pos - origin_link_pos
+            torch_body_pos.requires_grad_()
+            target_link_poses = [
+                self.robot.get_link_pose(index) for index in self.computed_link_indices
+            ]
             huber_distance = (
                 self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
                 * weight
                 / (robot_vec.shape[0])
             ).sum()
-            huber_distance = huber_distance.sum()
-            result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
                 jacobians = []
@@ -571,7 +567,11 @@ class DexPilotOptimizer(Optimizer):
                 grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
+            result = huber_distance.cpu().detach().item()
 
-            return result
+            self.robot.compute_forward_kinematics(qpos)
+
+            # Index link for computation
+            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
 
         return objective
