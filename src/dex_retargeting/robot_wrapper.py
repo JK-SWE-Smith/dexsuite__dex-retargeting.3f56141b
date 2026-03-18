@@ -49,7 +49,7 @@ class RobotWrapper:
     def joint_limits(self):
         lower = self.model.lowerPositionLimit
         upper = self.model.upperPositionLimit
-        return np.stack([lower, upper], axis=1)
+        return np.stack([lower, upper], axis=0)
 
     # -------------------------------------------------------------------------- #
     # Query function
