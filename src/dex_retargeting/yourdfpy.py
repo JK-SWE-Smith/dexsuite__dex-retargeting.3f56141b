@@ -1943,7 +1943,7 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
     # Prepare link and joint properties
     translation_range = (-5, 5)
     rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
+    joint_types = ["prismatic"] + ["revolute"] * 3
     joint_limit = [translation_range] * 3 + [rotation_range] * 3
     joint_name = DUMMY_JOINT_NAMES.copy()
     link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
@@ -1952,33 +1952,6 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
 
     links = []
     joints = []
-
-    for i in range(6):
-        inertial = Inertial(
-            mass=0.01,
-            inertia=np.array([[1e-4, 0, 0], [0, 1e-4, 0], [0, 0, 1e-4]]),
-            origin=np.identity(4),
-        )
-        link = Link(name=link_name[i], inertial=inertial)
-        links.append(link)
-
-        joint_axis = np.zeros(3, dtype=int)
-        joint_axis[i % 3] = 1
-        limit = Limit(
-            lower=joint_limit[i][0], upper=joint_limit[i][1], velocity=3.14, effort=10
-        )
-
-        child_name = link_name[i + 1] if i < 5 else root_link_name
-        joint = Joint(
-            name=joint_name[i],
-            type=joint_types[i],
-            parent=link_name[i],
-            child=child_name,
-            origin=np.identity(4),
-            axis=joint_axis,
-            limit=limit,
-        )
-        joints.append(joint)
 
     robot.joints = joints + robot.joints
     robot.links = links + robot.links
