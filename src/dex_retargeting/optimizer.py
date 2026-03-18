@@ -172,7 +172,6 @@ class PositionOptimizer(Optimizer):
                     link_body_jacobian = self.robot.compute_single_link_local_jacobian(
                         qpos, index
                     )[:3, ...]
-                    link_pose = target_link_poses[i]
                     link_rot = link_pose[:3, :3]
                     link_kinematics_jacobian = link_rot @ link_body_jacobian
                     jacobians.append(link_kinematics_jacobian)
@@ -186,11 +185,10 @@ class PositionOptimizer(Optimizer):
                 if self.adaptor is not None:
                     jacobians = self.adaptor.backward_jacobian(jacobians)
                 else:
-                    jacobians = jacobians[..., self.idx_pin2target]
+                    pass
 
                 # Compute the gradient to the qpos
                 grad_qpos = np.matmul(grad_pos, jacobians)
-                grad_qpos = grad_qpos.mean(1).sum(0)
                 grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
