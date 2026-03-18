@@ -57,28 +57,17 @@ ROBOT_NAME_MAP = {
 ROBOT_NAMES = list(ROBOT_NAME_MAP.keys())
 
 
-def get_default_config_path(
-    robot_name: RobotName, retargeting_type: RetargetingType, hand_type: HandType
-) -> Optional[Path]:
-    config_path = Path(__file__).parent / "configs"
-    if retargeting_type is RetargetingType.position:
-        config_path = config_path / "offline"
-    else:
-        config_path = config_path / "teleop"
-
-    robot_name_str = ROBOT_NAME_MAP[robot_name]
-    hand_type_str = hand_type.name
-    if "gripper" in robot_name_str:  # For gripper robots, only use gripper config file.
-        if retargeting_type == RetargetingType.dexpilot:
-            config_name = f"{robot_name_str}_dexpilot.yml"
-        else:
-            config_name = f"{robot_name_str}.yml"
-    else:
-        if retargeting_type == RetargetingType.dexpilot:
-            config_name = f"{robot_name_str}_{hand_type_str}_dexpilot.yml"
-        else:
-            config_name = f"{robot_name_str}_{hand_type_str}.yml"
-    return config_path / config_name
+def get_default_config_path(robot_name: RobotName, retargeting_type:
+    RetargetingType, hand_type: HandType) ->Optional[Path]:
+    """TODO: Implement this function"""
+    robot_str = ROBOT_NAME_MAP[robot_name]
+    retargeting_str = retargeting_type.name
+    hand_str = hand_type.name
+    
+    config_dir = Path(__file__).parent / "config"
+    config_path = config_dir / robot_str / retargeting_str / f"{hand_str}.yaml"
+    
+    return config_path
 
 
 OPERATOR2MANO = {
