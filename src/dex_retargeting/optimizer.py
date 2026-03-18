@@ -242,7 +242,6 @@ class VectorOptimizer(Optimizer):
         self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray
     ):
         qpos = np.zeros(self.num_joints)
-        qpos[self.idx_pin2fixed] = fixed_qpos
         torch_target_vec = torch.as_tensor(target_vector) * self.scaling
         torch_target_vec.requires_grad_(False)
 
@@ -266,15 +265,10 @@ class VectorOptimizer(Optimizer):
             # Index link for computation
             origin_link_pos = torch_body_pos[self.origin_link_indices, :]
             task_link_pos = torch_body_pos[self.task_link_indices, :]
-            robot_vec = task_link_pos - origin_link_pos
-
-            # Loss term for kinematics retargeting based on 3D position error
-            vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
             huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
             result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
-                jacobians = []
                 for i, index in enumerate(self.computed_link_indices):
                     link_body_jacobian = self.robot.compute_single_link_local_jacobian(
                         qpos, index
@@ -294,8 +288,6 @@ class VectorOptimizer(Optimizer):
                     jacobians = self.adaptor.backward_jacobian(jacobians)
                 else:
                     jacobians = jacobians[..., self.idx_pin2target]
-
-                grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
                 grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 
