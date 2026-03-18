@@ -63,15 +63,11 @@ class Optimizer:
         return [self.robot.get_link_index(link_name) for link_name in target_link_names]
 
     def set_kinematic_adaptor(self, adaptor: KinematicAdaptor):
-        self.adaptor = adaptor
 
         # Remove mimic joints from fixed joint list
         if isinstance(adaptor, MimicJointKinematicAdaptor):
             fixed_idx = self.idx_pin2fixed
             mimic_idx = adaptor.idx_pin2mimic
-            new_fixed_id = np.array(
-                [x for x in fixed_idx if x not in mimic_idx], dtype=int
-            )
             self.idx_pin2fixed = new_fixed_id
 
     def retarget(self, ref_value, fixed_qpos, last_qpos):
