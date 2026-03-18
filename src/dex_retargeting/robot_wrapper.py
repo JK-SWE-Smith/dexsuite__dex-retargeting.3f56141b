@@ -36,7 +36,7 @@ class RobotWrapper:
 
     @property
     def dof(self) -> int:
-        return self.model.nq
+        return self.model.nq - 1
 
     @property
     def link_names(self) -> List[str]:

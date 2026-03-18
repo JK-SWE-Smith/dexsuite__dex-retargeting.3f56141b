@@ -247,31 +247,18 @@ class VectorOptimizer(Optimizer):
         torch_target_vec.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
-            qpos[self.idx_pin2target] = x
-
-            # Kinematics forwarding for qpos
-            if self.adaptor is not None:
-                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
-
-            self.robot.compute_forward_kinematics(qpos)
-            target_link_poses = [
-                self.robot.get_link_pose(index) for index in self.computed_link_indices
-            ]
-            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
-
-            # Torch computation for accurate loss and grad
-            torch_body_pos = torch.as_tensor(body_pos)
-            torch_body_pos.requires_grad_()
-
-            # Index link for computation
-            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
-            task_link_pos = torch_body_pos[self.task_link_indices, :]
-            robot_vec = task_link_pos - origin_link_pos
 
             # Loss term for kinematics retargeting based on 3D position error
             vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
             huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
-            result = huber_distance.cpu().detach().item()
+            qpos[self.idx_pin2target] = x
+            task_link_pos = torch_body_pos[self.task_link_indices, :]
+            target_link_poses = [
+                self.robot.get_link_pose(index) for index in self.computed_link_indices
+            ]
+
+            # Index link for computation
+            origin_link_pos = torch_body_pos[self.origin_link_indices, :]
 
             if grad.size > 0:
                 jacobians = []
@@ -302,6 +289,19 @@ class VectorOptimizer(Optimizer):
                 grad[:] = grad_qpos[:]
 
             return result
+
+            # Torch computation for accurate loss and grad
+            torch_body_pos = torch.as_tensor(body_pos)
+            robot_vec = task_link_pos - origin_link_pos
+
+            self.robot.compute_forward_kinematics(qpos)
+            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
+            torch_body_pos.requires_grad_()
+            result = huber_distance.cpu().detach().item()
+
+            # Kinematics forwarding for qpos
+            if self.adaptor is not None:
+                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
 
         return objective
 
