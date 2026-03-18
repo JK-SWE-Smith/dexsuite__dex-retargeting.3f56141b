@@ -54,8 +54,6 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
         offsets: List[float],
     ):
         super().__init__(robot, target_joint_names)
-
-        self.multipliers = np.array(multipliers)
         self.offsets = np.array(offsets)
 
         # Joint name check
