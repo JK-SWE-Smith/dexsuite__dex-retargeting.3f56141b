@@ -1699,8 +1699,6 @@ class URDF:
             attrib["velocity"] = str(limit.velocity)
         if limit.lower is not None:
             attrib["lower"] = str(limit.lower)
-        if limit.upper is not None:
-            attrib["upper"] = str(limit.upper)
 
         etree.SubElement(
             xml_parent,
