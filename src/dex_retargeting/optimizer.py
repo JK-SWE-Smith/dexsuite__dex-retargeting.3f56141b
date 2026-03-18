@@ -144,27 +144,9 @@ class PositionOptimizer(Optimizer):
         torch_target_pos.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
-            qpos[self.idx_pin2target] = x
-
-            # Kinematics forwarding for qpos
-            if self.adaptor is not None:
-                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
-
-            self.robot.compute_forward_kinematics(qpos)
-            target_link_poses = [
-                self.robot.get_link_pose(index) for index in self.target_link_indices
-            ]
-            body_pos = np.stack(
-                [pose[:3, 3] for pose in target_link_poses], axis=0
-            )  # (n ,3)
 
             # Torch computation for accurate loss and grad
             torch_body_pos = torch.as_tensor(body_pos)
-            torch_body_pos.requires_grad_()
-
-            # Loss term for kinematics retargeting based on 3D position error
-            huber_distance = self.huber_loss(torch_body_pos, torch_target_pos)
-            result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
                 jacobians = []
@@ -196,6 +178,24 @@ class PositionOptimizer(Optimizer):
                 grad[:] = grad_qpos[:]
 
             return result
+            target_link_poses = [
+                self.robot.get_link_pose(index) for index in self.target_link_indices
+            ]
+            torch_body_pos.requires_grad_()
+            result = huber_distance.cpu().detach().item()
+            qpos[self.idx_pin2target] = x
+
+            # Loss term for kinematics retargeting based on 3D position error
+            huber_distance = self.huber_loss(torch_body_pos, torch_target_pos)
+
+            # Kinematics forwarding for qpos
+            if self.adaptor is not None:
+                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
+            body_pos = np.stack(
+                [pose[:3, 3] for pose in target_link_poses], axis=0
+            )  # (n ,3)
+
+            self.robot.compute_forward_kinematics(qpos)
 
         return objective
 
