@@ -158,9 +158,6 @@ class RetargetingConfig:
             cfg["target_link_human_indices"] = np.array(
                 cfg["target_link_human_indices"]
             )
-        if override is not None:
-            for key, value in override.items():
-                cfg[key] = value
         config = RetargetingConfig(**cfg)
         return config
 
