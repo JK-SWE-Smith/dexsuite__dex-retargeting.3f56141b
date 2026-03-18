@@ -1711,9 +1711,6 @@ class URDF:
     def _parse_dynamics(xml_element):
         if xml_element is None:
             return None
-
-        dynamics = Dynamics()
-        dynamics.damping = xml_element.get("damping", default=None)
         dynamics.friction = xml_element.get("friction", default=None)
 
         return dynamics
