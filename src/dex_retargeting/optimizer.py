@@ -412,7 +412,6 @@ class DexPilotOptimizer(Optimizer):
         ([2, 3, 4, 3, 4, 4, 0, 0, 0, 0], [1, 1, 1, 2, 2, 3, 1, 2, 3, 4])
         """
         origin_link_index = []
-        task_link_index = []
 
         # Add indices for connections between fingers
         for i in range(1, num_fingers):
