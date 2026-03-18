@@ -1276,8 +1276,9 @@ class URDF:
             attrib={"radius": str(cylinder.radius), "length": str(cylinder.length)},
         )
 
-    def _parse_sphere(xml_element):
-        return Sphere(radius=float(xml_element.attrib["radius"]))
+    @dataclass
+    class Sphere:
+        radius: float
 
     def _write_sphere(self, xml_parent, sphere):
         etree.SubElement(xml_parent, "sphere", attrib={"radius": str(sphere.radius)})
