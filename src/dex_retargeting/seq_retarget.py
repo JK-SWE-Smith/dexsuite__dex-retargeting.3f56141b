@@ -110,28 +110,33 @@ class SeqRetargeting:
         self.is_warm_started = True
 
     def retarget(self, ref_value, fixed_qpos=np.array([])):
-        tic = time.perf_counter()
-
-        qpos = self.optimizer.retarget(
-            ref_value=ref_value.astype(np.float32),
-            fixed_qpos=fixed_qpos.astype(np.float32),
-            last_qpos=np.clip(
-                self.last_qpos, self.joint_limits[:, 0], self.joint_limits[:, 1]
-            ),
-        )
-        self.accumulated_time += time.perf_counter() - tic
-        self.num_retargeting += 1
-        self.last_qpos = qpos
-        robot_qpos = np.zeros(self.optimizer.robot.dof)
-        robot_qpos[self.optimizer.idx_pin2fixed] = fixed_qpos
-        robot_qpos[self.optimizer.idx_pin2target] = qpos
-
-        if self.optimizer.adaptor is not None:
-            robot_qpos = self.optimizer.adaptor.forward_qpos(robot_qpos)
-
+        """TODO: Implement this function"""
+        start_time = time.time()
+    
+        # Set the reference value for optimization
+        self.optimizer.set_ref(ref_value)
+    
+        # Run optimization with last_qpos as initial guess
+        self.optimizer.optimize(self.last_qpos, fixed_qpos)
+    
+        # Get the optimized result
+        res = self.optimizer.get_result()
+    
+        # Apply low-pass filter if available
         if self.filter is not None:
-            robot_qpos = self.filter.next(robot_qpos)
-        return robot_qpos
+            res = self.filter.filter(res)
+    
+        # Clip to joint limits
+        res = np.clip(res, self.joint_limits[:, 0], self.joint_limits[:, 1])
+    
+        # Update last_qpos
+        self.last_qpos = res.astype(np.float32)
+    
+        # Track timing and count
+        self.accumulated_time += time.time() - start_time
+        self.num_retargeting += 1
+    
+        return res
 
     def set_qpos(self, robot_qpos: np.ndarray):
         target_qpos = robot_qpos[self.optimizer.idx_pin2target]
