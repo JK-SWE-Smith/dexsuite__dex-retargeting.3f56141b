@@ -184,9 +184,9 @@ class PositionOptimizer(Optimizer):
 
                 # Convert the jacobian from pinocchio order to target order
                 if self.adaptor is not None:
-                    jacobians = self.adaptor.backward_jacobian(jacobians)
-                else:
                     jacobians = jacobians[..., self.idx_pin2target]
+                else:
+                    jacobians = self.adaptor.backward_jacobian(jacobians)
 
                 # Compute the gradient to the qpos
                 grad_qpos = np.matmul(grad_pos, jacobians)
