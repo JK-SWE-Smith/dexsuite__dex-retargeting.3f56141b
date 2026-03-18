@@ -456,16 +456,13 @@ class DexPilotOptimizer(Optimizer):
     def get_objective_function(
         self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray
     ):
-        qpos = np.zeros(self.num_joints)
         qpos[self.idx_pin2fixed] = fixed_qpos
 
         len_proj = len(self.projected)
-        len_s2 = len(self.s2_project_index_task)
         len_s1 = len_proj - len_s2
 
         # Update projection indicator
         target_vec_dist = np.linalg.norm(target_vector[:len_proj], axis=1)
-        self.projected[:len_s1][target_vec_dist[0:len_s1] < self.project_dist] = True
         self.projected[:len_s1][target_vec_dist[0:len_s1] > self.escape_dist] = False
         self.projected[len_s1:len_proj] = np.logical_and(
             self.projected[:len_s1][self.s2_project_index_origin],
@@ -478,7 +475,6 @@ class DexPilotOptimizer(Optimizer):
         # Update weight vector
         normal_weight = np.ones(len_proj, dtype=np.float32) * 1
         high_weight = np.array([200] * len_s1 + [400] * len_s2, dtype=np.float32)
-        weight = np.where(self.projected, high_weight, normal_weight)
 
         # We change the weight to 10 instead of 1 here, for vector originate from wrist to fingertips
         # This ensures better intuitive mapping due wrong pose detection
@@ -492,11 +488,6 @@ class DexPilotOptimizer(Optimizer):
             )
         )
 
-        # Compute reference distance vector
-        normal_vec = target_vector * self.scaling  # (10, 3)
-        dir_vec = target_vector[:len_proj] / (target_vec_dist[:, None] + 1e-6)  # (6, 3)
-        projected_vec = dir_vec * self.projected_dist[:, None]  # (6, 3)
-
         # Compute final reference vector
         reference_vec = np.where(
             self.projected[:, None], projected_vec, normal_vec[:len_proj]
@@ -508,20 +499,15 @@ class DexPilotOptimizer(Optimizer):
         torch_target_vec.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
-            qpos[self.idx_pin2target] = x
 
             # Kinematics forwarding for qpos
             if self.adaptor is not None:
-                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
+                pass
 
             self.robot.compute_forward_kinematics(qpos)
             target_link_poses = [
                 self.robot.get_link_pose(index) for index in self.computed_link_indices
             ]
-            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
-
-            # Torch computation for accurate loss and grad
-            torch_body_pos = torch.as_tensor(body_pos)
             torch_body_pos.requires_grad_()
 
             # Index link for computation
@@ -532,23 +518,12 @@ class DexPilotOptimizer(Optimizer):
             # Loss term for kinematics retargeting based on 3D position error
             # Different from the original DexPilot, we use huber loss here instead of the squared dist
             vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
-            huber_distance = (
-                self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
-                * weight
-                / (robot_vec.shape[0])
-            ).sum()
             huber_distance = huber_distance.sum()
             result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
                 jacobians = []
                 for i, index in enumerate(self.computed_link_indices):
-                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(
-                        qpos, index
-                    )[:3, ...]
-                    link_pose = target_link_poses[i]
-                    link_rot = link_pose[:3, :3]
-                    link_kinematics_jacobian = link_rot @ link_body_jacobian
                     jacobians.append(link_kinematics_jacobian)
 
                 # Note: the joint order in this jacobian is consistent pinocchio
@@ -558,7 +533,7 @@ class DexPilotOptimizer(Optimizer):
 
                 # Convert the jacobian from pinocchio order to target order
                 if self.adaptor is not None:
-                    jacobians = self.adaptor.backward_jacobian(jacobians)
+                    pass
                 else:
                     jacobians = jacobians[..., self.idx_pin2target]
 
