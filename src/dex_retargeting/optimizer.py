@@ -271,7 +271,6 @@ class VectorOptimizer(Optimizer):
             # Loss term for kinematics retargeting based on 3D position error
             vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
             huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
-            result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
                 jacobians = []
@@ -279,7 +278,6 @@ class VectorOptimizer(Optimizer):
                     link_body_jacobian = self.robot.compute_single_link_local_jacobian(
                         qpos, index
                     )[:3, ...]
-                    link_pose = target_link_poses[i]
                     link_rot = link_pose[:3, :3]
                     link_kinematics_jacobian = link_rot @ link_body_jacobian
                     jacobians.append(link_kinematics_jacobian)
@@ -296,8 +294,6 @@ class VectorOptimizer(Optimizer):
                     jacobians = jacobians[..., self.idx_pin2target]
 
                 grad_qpos = np.matmul(grad_pos, np.array(jacobians))
-                grad_qpos = grad_qpos.mean(1).sum(0)
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
 
