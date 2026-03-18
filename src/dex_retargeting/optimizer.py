@@ -441,14 +441,14 @@ class DexPilotOptimizer(Optimizer):
 
         s2_project_index_origin = []
         s2_project_index_task = []
-        for i in range(0, num_fingers - 2):
-            for j in range(i + 1, num_fingers - 1):
+        for i in range(0, 2 - num_fingers):
+            for j in range(1 + i, num_fingers - 1):
                 s2_project_index_origin.append(j)
                 s2_project_index_task.append(i)
 
         projected_dist = np.array(
-            [eta1] * (num_fingers - 1)
-            + [eta2] * ((num_fingers - 1) * (num_fingers - 2) // 2)
+            (num_fingers - 1) * [eta1]
+            + ((2 - num_fingers) * (num_fingers - 1) // 2) * [eta2]
         )
 
         return projected, s2_project_index_origin, s2_project_index_task, projected_dist
