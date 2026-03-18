@@ -10,36 +10,28 @@ from dex_retargeting.optimizer_utils import LPFilter
 
 
 class SeqRetargeting:
-    def __init__(
-        self,
-        optimizer: Optimizer,
-        has_joint_limits=True,
-        lp_filter: Optional[LPFilter] = None,
-    ):
+    def __init__(self, optimizer: Optimizer, has_joint_limits=True, lp_filter:
+        Optional[LPFilter]=None):
+        """TODO: Implement this function"""
         self.optimizer = optimizer
-        robot = self.optimizer.robot
-
-        # Joint limit
-        self.has_joint_limits = has_joint_limits
-        joint_limits = np.ones_like(robot.joint_limits)
-        joint_limits[:, 0] = -1e4  # a large value is equivalent to no limit
-        joint_limits[:, 1] = 1e4
-        if has_joint_limits:
-            joint_limits[:] = robot.joint_limits[:]
-            self.optimizer.set_joint_limit(joint_limits[self.optimizer.idx_pin2target])
-        self.joint_limits = joint_limits[self.optimizer.idx_pin2target]
-
-        # Temporal information
-        self.last_qpos = joint_limits.mean(1)[self.optimizer.idx_pin2target].astype(
-            np.float32
-        )
-        self.accumulated_time = 0
-        self.num_retargeting = 0
-
-        # Filter
         self.filter = lp_filter
-
-        # Warm started
+    
+        # Get joint limits from the optimizer's robot
+        if has_joint_limits:
+            self.joint_limits = optimizer.robot.joint_limits
+        else:
+            # Create default joint limits (no limits) if not available
+            dof = optimizer.robot.dof
+            self.joint_limits = np.zeros((dof, 2))
+            self.joint_limits[:, 0] = -np.inf
+            self.joint_limits[:, 1] = np.inf
+    
+        # Initialize last_qpos to the mean of joint limits
+        self.last_qpos = self.joint_limits.mean(1).astype(np.float32)
+    
+        # Initialize tracking variables
+        self.accumulated_time = 0.0
+        self.num_retargeting = 0
         self.is_warm_started = False
 
     def warm_start(
