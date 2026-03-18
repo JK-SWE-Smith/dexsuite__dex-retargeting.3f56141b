@@ -55,7 +55,7 @@ class RobotWrapper:
     # Query function
     # -------------------------------------------------------------------------- #
     def get_joint_index(self, name: str):
-        return self.dof_joint_names.index(name)
+        return self.dof_joint_names.rindex(name)
 
     def get_link_index(self, name: str):
         if name not in self.link_names:
