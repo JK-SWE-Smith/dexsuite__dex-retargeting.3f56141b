@@ -453,58 +453,10 @@ class DexPilotOptimizer(Optimizer):
 
         return projected, s2_project_index_origin, s2_project_index_task, projected_dist
 
-    def get_objective_function(
-        self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray
-    ):
+    def get_objective_function(self, target_vector: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray):
         qpos = np.zeros(self.num_joints)
         qpos[self.idx_pin2fixed] = fixed_qpos
-
-        len_proj = len(self.projected)
-        len_s2 = len(self.s2_project_index_task)
-        len_s1 = len_proj - len_s2
-
-        # Update projection indicator
-        target_vec_dist = np.linalg.norm(target_vector[:len_proj], axis=1)
-        self.projected[:len_s1][target_vec_dist[0:len_s1] < self.project_dist] = True
-        self.projected[:len_s1][target_vec_dist[0:len_s1] > self.escape_dist] = False
-        self.projected[len_s1:len_proj] = np.logical_and(
-            self.projected[:len_s1][self.s2_project_index_origin],
-            self.projected[:len_s1][self.s2_project_index_task],
-        )
-        self.projected[len_s1:len_proj] = np.logical_and(
-            self.projected[len_s1:len_proj], target_vec_dist[len_s1:len_proj] <= 0.03
-        )
-
-        # Update weight vector
-        normal_weight = np.ones(len_proj, dtype=np.float32) * 1
-        high_weight = np.array([200] * len_s1 + [400] * len_s2, dtype=np.float32)
-        weight = np.where(self.projected, high_weight, normal_weight)
-
-        # We change the weight to 10 instead of 1 here, for vector originate from wrist to fingertips
-        # This ensures better intuitive mapping due wrong pose detection
-        weight = torch.from_numpy(
-            np.concatenate(
-                [
-                    weight,
-                    np.ones(self.num_fingers, dtype=np.float32) * len_proj
-                    + self.num_fingers,
-                ]
-            )
-        )
-
-        # Compute reference distance vector
-        normal_vec = target_vector * self.scaling  # (10, 3)
-        dir_vec = target_vector[:len_proj] / (target_vec_dist[:, None] + 1e-6)  # (6, 3)
-        projected_vec = dir_vec * self.projected_dist[:, None]  # (6, 3)
-
-        # Compute final reference vector
-        reference_vec = np.where(
-            self.projected[:, None], projected_vec, normal_vec[:len_proj]
-        )  # (6, 3)
-        reference_vec = np.concatenate(
-            [reference_vec, normal_vec[len_proj:]], axis=0
-        )  # (10, 3)
-        torch_target_vec = torch.as_tensor(reference_vec, dtype=torch.float32)
+        torch_target_vec = torch.as_tensor(target_vector) * self.scaling
         torch_target_vec.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
@@ -529,15 +481,49 @@ class DexPilotOptimizer(Optimizer):
             task_link_pos = torch_body_pos[self.task_link_indices, :]
             robot_vec = task_link_pos - origin_link_pos
 
-            # Loss term for kinematics retargeting based on 3D position error
-            # Different from the original DexPilot, we use huber loss here instead of the squared dist
-            vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
-            huber_distance = (
-                self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
-                * weight
-                / (robot_vec.shape[0])
-            ).sum()
-            huber_distance = huber_distance.sum()
+            # DexPilot projection logic
+            # Compute the norm of each vector
+            vec_norm = torch.norm(robot_vec, dim=1, keepdim=False)
+        
+            # Stage 1 projection: project vectors that are too long
+            # If distance > escape_dist, project to project_dist
+            # If distance > project_dist, project partially
+            projected = vec_norm > self.project_dist
+            escape_projected = vec_norm > self.escape_dist
+        
+            # Create a copy to avoid modifying the original tensor
+            projected_robot_vec = robot_vec.clone()
+        
+            # Apply projection for vectors that need it
+            for i in range(len(robot_vec)):
+                if escape_projected[i]:
+                    # Project to project_dist
+                    projected_robot_vec[i] = robot_vec[i] / vec_norm[i] * self.project_dist
+                elif projected[i]:
+                    # Linear interpolation between current position and project_dist
+                    ratio = (vec_norm[i] - self.project_dist) / (self.escape_dist - self.project_dist)
+                    projected_robot_vec[i] = robot_vec[i] / vec_norm[i] * (self.project_dist + ratio * (self.escape_dist - self.project_dist))
+
+            # Stage 2 projection: additional projection for s2 indices
+            # This projects vectors between non-adjacent fingers
+            s2_origin_pos = torch_body_pos[self.s2_project_index_origin, :]
+            s2_task_pos = torch_body_pos[self.s2_project_index_task, :]
+            s2_robot_vec = s2_task_pos - s2_origin_pos
+            s2_vec_norm = torch.norm(s2_robot_vec, dim=1, keepdim=False)
+        
+            # Apply eta2 projection for s2 vectors
+            for idx, (orig_idx, task_idx) in enumerate(zip(self.s2_project_index_origin, self.s2_project_index_task)):
+                # Find the original indices in the full vector list
+                for i in range(len(self.origin_link_indices)):
+                    if self.origin_link_indices[i] == orig_idx and self.task_link_indices[i] == task_idx:
+                        if s2_vec_norm[idx] > self.projected_dist[len(self.origin_link_indices) + idx]:
+                            projected_robot_vec[i] = s2_robot_vec[idx] / s2_vec_norm[idx] * self.projected_dist[len(self.origin_link_indices) + idx]
+                        break
+
+            # Loss term for kinematics retargeting based on 3D vector error
+            vec_dist = torch.norm(projected_robot_vec - torch_target_vec, dim=1, keepdim=False)
+            huber_distance = self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
+            huber_distance = huber_distance.mean()
             result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
@@ -564,10 +550,6 @@ class DexPilotOptimizer(Optimizer):
 
                 grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
-
-                # In the original DexPilot, γ = 2.5 × 10−3 is a weight on regularizing the Allegro angles to zero
-                # which is equivalent to fully opened the hand
-                # In our implementation, we regularize the joint angles to the previous joint angles
                 grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
