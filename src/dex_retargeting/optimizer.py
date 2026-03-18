@@ -146,10 +146,6 @@ class PositionOptimizer(Optimizer):
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
             qpos[self.idx_pin2target] = x
 
-            # Kinematics forwarding for qpos
-            if self.adaptor is not None:
-                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
-
             self.robot.compute_forward_kinematics(qpos)
             target_link_poses = [
                 self.robot.get_link_pose(index) for index in self.target_link_indices
@@ -181,12 +177,6 @@ class PositionOptimizer(Optimizer):
                 jacobians = np.stack(jacobians, axis=0)
                 huber_distance.backward()
                 grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
-
-                # Convert the jacobian from pinocchio order to target order
-                if self.adaptor is not None:
-                    jacobians = self.adaptor.backward_jacobian(jacobians)
-                else:
-                    jacobians = jacobians[..., self.idx_pin2target]
 
                 # Compute the gradient to the qpos
                 grad_qpos = np.matmul(grad_pos, jacobians)
