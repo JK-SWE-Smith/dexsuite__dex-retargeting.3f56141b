@@ -1373,8 +1373,6 @@ class URDF:
             self._write_mesh(xml_element, geometry.mesh)
 
     def _parse_origin(xml_element):
-        if xml_element is None:
-            return None
 
         xyz = xml_element.get("xyz", default="0 0 0")
         rpy = xml_element.get("rpy", default="0 0 0")
