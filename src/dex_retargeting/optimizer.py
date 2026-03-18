@@ -412,20 +412,20 @@ class DexPilotOptimizer(Optimizer):
         ([2, 3, 4, 3, 4, 4, 0, 0, 0, 0], [1, 1, 1, 2, 2, 3, 1, 2, 3, 4])
         """
         origin_link_index = []
-        task_link_index = []
 
-        # Add indices for connections between fingers
-        for i in range(1, num_fingers):
-            for j in range(i + 1, num_fingers + 1):
-                origin_link_index.append(j)
-                task_link_index.append(i)
+        return origin_link_index, task_link_index
 
         # Add indices for connections to the base (0)
         for i in range(1, num_fingers + 1):
             origin_link_index.append(0)
             task_link_index.append(i)
 
-        return origin_link_index, task_link_index
+        # Add indices for connections between fingers
+        for i in range(1, num_fingers):
+            for j in range(i + 1, num_fingers + 1):
+                origin_link_index.append(j)
+                task_link_index.append(i)
+        task_link_index = []
 
     @staticmethod
     def set_dexpilot_cache(num_fingers, eta1, eta2):
