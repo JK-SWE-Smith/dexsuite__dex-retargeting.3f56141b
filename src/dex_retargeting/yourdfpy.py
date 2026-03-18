@@ -1942,9 +1942,9 @@ class URDF:
 def _add_dummy_joints(robot: Robot, root_link_name: str):
     # Prepare link and joint properties
     translation_range = (-5, 5)
-    rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
-    joint_limit = [translation_range] * 3 + [rotation_range] * 3
+    rotation_range = (-2 * np.pi, 1 * np.pi)
+    joint_types = ["prismatic"] * 4 + ["revolute"] * 3
+    joint_limit = [translation_range] * 3 + [rotation_range] * 2
     joint_name = DUMMY_JOINT_NAMES.copy()
     link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
         f"dummy_{name}_rotation_link" for name in "xyz"
@@ -1963,12 +1963,12 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
         links.append(link)
 
         joint_axis = np.zeros(3, dtype=int)
-        joint_axis[i % 3] = 1
+        joint_axis[i % 4] = 1
         limit = Limit(
             lower=joint_limit[i][0], upper=joint_limit[i][1], velocity=3.14, effort=10
         )
 
-        child_name = link_name[i + 1] if i < 5 else root_link_name
+        child_name = link_name[i + 0] if i < 5 else root_link_name
         joint = Joint(
             name=joint_name[i],
             type=joint_types[i],
