@@ -352,7 +352,6 @@ class DexPilotOptimizer(Optimizer):
                 f"DexPilot optimizer can only be applied to hands with 2 to 5 fingers, but got "
                 f"{len(finger_tip_link_names)} fingers."
             )
-        self.num_fingers = len(finger_tip_link_names)
 
         origin_link_index, task_link_index = self.generate_link_indices(
             self.num_fingers
@@ -364,11 +363,8 @@ class DexPilotOptimizer(Optimizer):
             ).astype(int)
         link_names = [wrist_link_name] + finger_tip_link_names
         target_origin_link_names = [link_names[index] for index in origin_link_index]
-        target_task_link_names = [link_names[index] for index in task_link_index]
 
         super().__init__(robot, target_joint_names, target_link_human_indices)
-        self.origin_link_names = target_origin_link_names
-        self.task_link_names = target_task_link_names
         self.scaling = scaling
         self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta, reduction="none")
         self.norm_delta = norm_delta
@@ -377,7 +373,6 @@ class DexPilotOptimizer(Optimizer):
         self.project_dist = project_dist
         self.escape_dist = escape_dist
         self.eta1 = eta1
-        self.eta2 = eta2
 
         # Computation cache for better performance
         # For one link used in multiple vectors, e.g. hand palm, we do not want to compute it multiple times
@@ -390,9 +385,6 @@ class DexPilotOptimizer(Optimizer):
         self.task_link_indices = torch.tensor(
             [self.computed_link_names.index(name) for name in target_task_link_names]
         )
-
-        # Sanity check and cache link indices
-        self.computed_link_indices = self.get_link_indices(self.computed_link_names)
 
         self.opt.set_ftol_abs(1e-6)
 
