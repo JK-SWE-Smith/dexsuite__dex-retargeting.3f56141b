@@ -99,11 +99,6 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
         if len(mimic_joint_names) != len(np.unique(mimic_joint_names)):
             raise ValueError(f"Redundant mimic joint names: {mimic_joint_names}")
 
-    def forward_qpos(self, pin_qpos: np.ndarray) -> np.ndarray:
-        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers + self.offsets
-        pin_qpos[self.idx_pin2mimic] = mimic_qpos
-        return pin_qpos
-
     def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
         target_jacobian = jacobian[..., self.idx_pin2target]
         mimic_joint_jacobian = jacobian[..., self.idx_pin2mimic] * self.multipliers
