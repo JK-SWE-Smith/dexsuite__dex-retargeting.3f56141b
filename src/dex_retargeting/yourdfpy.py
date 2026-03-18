@@ -1812,18 +1812,6 @@ class URDF:
         for material in xml_element.findall("material"):
             robot.materials.append(URDF._parse_material(material))
 
-        if add_dummy_free_joints:
-            # Determine root link
-            link_names = [link.name for link in robot.links]
-            for joint in robot.joints:
-                link_names.remove(joint.child)
-
-            if len(link_names) == 0:
-                raise RuntimeError("No root link found for robot.")
-
-            root_link_name = link_names[0]
-            _add_dummy_joints(robot, root_link_name)
-
         return robot
 
     def _validate_robot(self, robot):
@@ -1943,7 +1931,6 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
     # Prepare link and joint properties
     translation_range = (-5, 5)
     rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
     joint_limit = [translation_range] * 3 + [rotation_range] * 3
     joint_name = DUMMY_JOINT_NAMES.copy()
     link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
@@ -1979,8 +1966,6 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
             limit=limit,
         )
         joints.append(joint)
-
-    robot.joints = joints + robot.joints
     robot.links = links + robot.links
 
 
