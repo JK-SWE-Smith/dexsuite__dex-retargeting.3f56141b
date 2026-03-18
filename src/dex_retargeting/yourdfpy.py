@@ -1812,18 +1812,6 @@ class URDF:
         for material in xml_element.findall("material"):
             robot.materials.append(URDF._parse_material(material))
 
-        if add_dummy_free_joints:
-            # Determine root link
-            link_names = [link.name for link in robot.links]
-            for joint in robot.joints:
-                link_names.remove(joint.child)
-
-            if len(link_names) == 0:
-                raise RuntimeError("No root link found for robot.")
-
-            root_link_name = link_names[0]
-            _add_dummy_joints(robot, root_link_name)
-
         return robot
 
     def _validate_robot(self, robot):
