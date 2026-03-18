@@ -1387,8 +1387,6 @@ class URDF:
         )
 
     def _write_origin(self, xml_parent, origin):
-        if origin is None:
-            return
 
         etree.SubElement(
             xml_parent,
