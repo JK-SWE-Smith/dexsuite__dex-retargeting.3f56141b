@@ -15,41 +15,33 @@ from dex_retargeting.robot_wrapper import RobotWrapper
 class Optimizer:
     retargeting_type = "BASE"
 
-    def __init__(
-        self,
-        robot: RobotWrapper,
-        target_joint_names: List[str],
-        target_link_human_indices: np.ndarray,
-    ):
+    def __init__(self, robot: RobotWrapper, target_joint_names: List[str],
+        target_link_human_indices: np.ndarray):
+        """TODO: Implement this function"""
         self.robot = robot
-        self.num_joints = robot.dof
-
-        joint_names = robot.dof_joint_names
-        idx_pin2target = []
-        for target_joint_name in target_joint_names:
-            if target_joint_name not in joint_names:
-                raise ValueError(
-                    f"Joint {target_joint_name} given does not appear to be in robot XML."
-                )
-            idx_pin2target.append(joint_names.index(target_joint_name))
         self.target_joint_names = target_joint_names
-        self.idx_pin2target = np.array(idx_pin2target)
-
-        self.idx_pin2fixed = np.array(
-            [i for i in range(robot.dof) if i not in idx_pin2target], dtype=int
-        )
-        self.opt = nlopt.opt(nlopt.LD_SLSQP, len(idx_pin2target))
-        self.opt_dof = len(idx_pin2target)  # This dof includes the mimic joints
-
-        # Target
         self.target_link_human_indices = target_link_human_indices
-
-        # Free joint
-        link_names = robot.link_names
-        self.has_free_joint = len([name for name in link_names if "dummy" in name]) >= 6
-
-        # Kinematics adaptor
-        self.adaptor: Optional[KinematicAdaptor] = None
+    
+        # Initialize nlopt optimizer
+        self.opt = nlopt.opt(nlopt.LD_LBFGS, len(target_joint_names))
+    
+        # Set degrees of freedom for optimization
+        self.opt_dof = len(target_joint_names)
+    
+        # Get total number of joints from robot
+        self.num_joints = len(robot.dof_joint_names)
+    
+        # Get indices for target joints (joints to optimize)
+        all_joint_names = robot.dof_joint_names
+        self.idx_pin2target = np.array([all_joint_names.index(name) for name in target_joint_names])
+    
+        # Get indices for fixed joints (all joints except target joints)
+        all_joint_indices = set(range(self.num_joints))
+        target_indices_set = set(self.idx_pin2target)
+        self.idx_pin2fixed = np.array(list(all_joint_indices - target_indices_set), dtype=int)
+    
+        # Initialize kinematic adaptor to None
+        self.adaptor = None
 
     def set_joint_limit(self, joint_limits: np.ndarray, epsilon=1e-3):
         if joint_limits.shape != (self.opt_dof, 2):
