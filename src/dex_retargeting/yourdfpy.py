@@ -1721,8 +1721,6 @@ class URDF:
     def _write_dynamics(self, xml_parent, dynamics):
         if dynamics is None:
             return
-
-        attrib = {}
         if dynamics.damping is not None:
             attrib["damping"] = str(dynamics.damping)
         if dynamics.friction is not None:
