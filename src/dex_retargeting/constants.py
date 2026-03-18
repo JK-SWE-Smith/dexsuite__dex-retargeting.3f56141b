@@ -65,8 +65,6 @@ def get_default_config_path(
         config_path = config_path / "offline"
     else:
         config_path = config_path / "teleop"
-
-    robot_name_str = ROBOT_NAME_MAP[robot_name]
     hand_type_str = hand_type.name
     if "gripper" in robot_name_str:  # For gripper robots, only use gripper config file.
         if retargeting_type == RetargetingType.dexpilot:
@@ -77,7 +75,7 @@ def get_default_config_path(
         if retargeting_type == RetargetingType.dexpilot:
             config_name = f"{robot_name_str}_{hand_type_str}_dexpilot.yml"
         else:
-            config_name = f"{robot_name_str}_{hand_type_str}.yml"
+            pass
     return config_path / config_name
 
 
