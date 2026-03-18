@@ -1940,48 +1940,90 @@ class URDF:
 
 
 def _add_dummy_joints(robot: Robot, root_link_name: str):
-    # Prepare link and joint properties
-    translation_range = (-5, 5)
-    rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
-    joint_limit = [translation_range] * 3 + [rotation_range] * 3
-    joint_name = DUMMY_JOINT_NAMES.copy()
-    link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
-        f"dummy_{name}_rotation_link" for name in "xyz"
+    """Add dummy joints to allow free movement of the robot's base.
+    
+    This adds 6 DOFs (3 translations + 3 rotations) to the root link,
+    allowing a floating robot to be moved around in space.
+    
+    Args:
+        robot: The Robot object to modify.
+        root_link_name: The name of the root link to attach dummy joints to.
+    """
+    # Define the 6 dummy joints: 3 translations (prismatic) + 3 rotations (revolute)
+    translation_axes = [
+        np.array([1.0, 0.0, 0.0]),
+        np.array([0.0, 1.0, 0.0]),
+        np.array([0.0, 0.0, 1.0]),
     ]
-
-    links = []
-    joints = []
-
-    for i in range(6):
-        inertial = Inertial(
-            mass=0.01,
-            inertia=np.array([[1e-4, 0, 0], [0, 1e-4, 0], [0, 0, 1e-4]]),
-            origin=np.identity(4),
-        )
-        link = Link(name=link_name[i], inertial=inertial)
-        links.append(link)
-
-        joint_axis = np.zeros(3, dtype=int)
-        joint_axis[i % 3] = 1
-        limit = Limit(
-            lower=joint_limit[i][0], upper=joint_limit[i][1], velocity=3.14, effort=10
-        )
-
-        child_name = link_name[i + 1] if i < 5 else root_link_name
+    rotation_axes = [
+        np.array([1.0, 0.0, 0.0]),
+        np.array([0.0, 1.0, 0.0]),
+        np.array([0.0, 0.0, 1.0]),
+    ]
+    
+    # Translation joint names and types
+    translation_names = [
+        "dummy_x_translation_joint",
+        "dummy_y_translation_joint",
+        "dummy_z_translation_joint",
+    ]
+    translation_types = ["prismatic", "prismatic", "prismatic"]
+    translation_links = [
+        "dummy_x_translation_link",
+        "dummy_y_translation_link",
+        "dummy_z_translation_link",
+    ]
+    
+    # Rotation joint names and types
+    rotation_names = [
+        "dummy_x_rotation_joint",
+        "dummy_y_rotation_joint",
+        "dummy_z_rotation_joint",
+    ]
+    rotation_types = ["revolute", "revolute", "revolute"]
+    rotation_links = [
+        "dummy_x_rotation_link",
+        "dummy_y_rotation_link",
+        "dummy_z_rotation_link",
+    ]
+    
+    # Add translation joints (prismatic)
+    for i in range(3):
+        # Create dummy link
+        dummy_link = Link(name=translation_links[i])
+        robot.links.append(dummy_link)
+        
+        # Create the joint
         joint = Joint(
-            name=joint_name[i],
-            type=joint_types[i],
-            parent=link_name[i],
-            child=child_name,
-            origin=np.identity(4),
-            axis=joint_axis,
-            limit=limit,
+            name=translation_names[i],
+            type=translation_types[i],
+            parent=root_link_name if i == 0 else translation_links[i - 1],
+            child=translation_links[i],
+            origin=np.eye(4),
+            axis=translation_axes[i],
+            limit=Limit(),
+            dynamics=Dynamics(),
         )
-        joints.append(joint)
-
-    robot.joints = joints + robot.joints
-    robot.links = links + robot.links
+        robot.joints.append(joint)
+    
+    # Add rotation joints (revolute)
+    for i in range(3):
+        # Create dummy link
+        dummy_link = Link(name=rotation_links[i])
+        robot.links.append(dummy_link)
+        
+        # Create the joint
+        joint = Joint(
+            name=rotation_names[i],
+            type=rotation_types[i],
+            parent=translation_links[2] if i == 0 else rotation_links[i - 1],
+            child=rotation_links[i],
+            origin=np.eye(4),
+            axis=rotation_axes[i],
+            limit=Limit(),
+            dynamics=Dynamics(),
+        )
+        robot.joints.append(joint)
 
 
 DUMMY_JOINT_NAMES = [f"dummy_{name}_translation_joint" for name in "xyz"] + [
