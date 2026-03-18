@@ -11,9 +11,8 @@ class KinematicAdaptor:
         self.robot = robot
         self.target_joint_names = target_joint_names
 
-        # Index mapping
         self.idx_pin2target = np.array(
-            [robot.get_joint_index(n) for n in target_joint_names]
+            [robot.model.nq - robot.get_joint_index(n) for n in target_joint_names]
         )
 
     @abstractmethod
@@ -44,70 +43,46 @@ class KinematicAdaptor:
 
 
 class MimicJointKinematicAdaptor(KinematicAdaptor):
-    def __init__(
-        self,
-        robot: RobotWrapper,
-        target_joint_names: List[str],
-        source_joint_names: List[str],
-        mimic_joint_names: List[str],
-        multipliers: List[float],
-        offsets: List[float],
-    ):
-        super().__init__(robot, target_joint_names)
 
+    def __init__(self, robot: RobotWrapper, target_joint_names: List[str],
+        source_joint_names: List[str], mimic_joint_names: List[str],
+        multipliers: List[float], offsets: List[float]):
+        """TODO: Implement this function"""
+        # Call parent constructor
+        super().__init__(robot, target_joint_names)
+        
+        # Store the parameters
+        self.source_joint_names = source_joint_names
+        self.mimic_joint_names = mimic_joint_names
         self.multipliers = np.array(multipliers)
         self.offsets = np.array(offsets)
+        
+        # Create index mappings for source and mimic joints
+        self.idx_source = np.array([robot.get_joint_index(n) for n in source_joint_names])
+        self.idx_mimic = np.array([robot.get_joint_index(n) for n in mimic_joint_names])
 
-        # Joint name check
-        union_set = set(mimic_joint_names).intersection(set(target_joint_names))
-        if len(union_set) > 0:
-            raise ValueError(
-                f"Mimic joint should not be one of the target joints.\n"
-                f"Mimic joints: {mimic_joint_names}.\n"
-                f"Target joints: {target_joint_names}\n"
-                f"You need to specify the target joint names explicitly in your retargeting config"
-                f" for robot with mimic joint constraints: {target_joint_names}"
-            )
+    def forward_qpos(self, pin_qpos: np.ndarray) ->np.ndarray:
+        """TODO: Implement this function"""
+        # Extract source joint positions
+        source_qpos = pin_qpos[self.idx_source]
+        
+        # Apply mimic transformation: mimic = source * multiplier + offset
+        mimic_qpos = source_qpos * self.multipliers + self.offsets
+        
+        # Copy the original qpos and replace mimic joint positions
+        adapted_qpos = pin_qpos.copy()
+        adapted_qpos[self.idx_mimic] = mimic_qpos
+        
+        return adapted_qpos
 
-        # Indices in the pinocchio
-        self.idx_pin2source = np.array(
-            [robot.get_joint_index(name) for name in source_joint_names]
-        )
-        self.idx_pin2mimic = np.array(
-            [robot.get_joint_index(name) for name in mimic_joint_names]
-        )
-
-        # Indices in the output results
-        self.idx_target2source = np.array(
-            [self.target_joint_names.index(n) for n in source_joint_names]
-        )
-
-        # Dimension check
-        len_source, len_mimic = (
-            self.idx_target2source.shape[0],
-            self.idx_pin2mimic.shape[0],
-        )
-        len_mul, len_offset = self.multipliers.shape[0], self.offsets.shape[0]
-        if not (len_mimic == len_source == len_mul == len_offset):
-            raise ValueError(
-                f"Mimic joints setting dimension mismatch.\n"
-                f"Source joints: {len_source}, mimic joints: {len_mimic}, multiplier: {len_mul}, offset: {len_offset}"
-            )
-        self.num_active_joints = len(robot.dof_joint_names) - len_mimic
-
-        # Uniqueness check
-        if len(mimic_joint_names) != len(np.unique(mimic_joint_names)):
-            raise ValueError(f"Redundant mimic joint names: {mimic_joint_names}")
-
-    def forward_qpos(self, pin_qpos: np.ndarray) -> np.ndarray:
-        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers + self.offsets
-        pin_qpos[self.idx_pin2mimic] = mimic_qpos
-        return pin_qpos
-
-    def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
-        target_jacobian = jacobian[..., self.idx_pin2target]
-        mimic_joint_jacobian = jacobian[..., self.idx_pin2mimic] * self.multipliers
-
-        for i, index in enumerate(self.idx_target2source):
-            target_jacobian[..., index] += mimic_joint_jacobian[..., i]
-        return target_jacobian
+    def backward_jacobian(self, jacobian: np.ndarray) ->np.ndarray:
+        """TODO: Implement this function"""
+        # Copy the original jacobian
+        adapted_jacobian = jacobian.copy()
+        
+        # Apply chain rule: d(mimic)/d(source) = multiplier
+        # So we multiply the jacobian columns for mimic joints by their multipliers
+        for i, idx in enumerate(self.idx_mimic):
+            adapted_jacobian[:, idx] *= self.multipliers[i]
+        
+        return adapted_jacobian
