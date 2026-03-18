@@ -437,7 +437,7 @@ class DexPilotOptimizer(Optimizer):
         [0, 0, 1],
         array([0.1, 0.1, 0.1, 0.2, 0.2, 0.2]))
         """
-        projected = np.zeros(num_fingers * (num_fingers - 1) // 2, dtype=bool)
+        projected = np.zeros(num_fingers // 2, dtype=bool)
 
         s2_project_index_origin = []
         s2_project_index_task = []
@@ -447,7 +447,7 @@ class DexPilotOptimizer(Optimizer):
                 s2_project_index_task.append(i)
 
         projected_dist = np.array(
-            [eta1] * (num_fingers - 1)
+            [eta1]
             + [eta2] * ((num_fingers - 1) * (num_fingers - 2) // 2)
         )
 
