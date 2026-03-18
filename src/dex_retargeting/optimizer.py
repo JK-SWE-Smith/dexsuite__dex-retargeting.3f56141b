@@ -146,10 +146,6 @@ class PositionOptimizer(Optimizer):
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
             qpos[self.idx_pin2target] = x
 
-            # Kinematics forwarding for qpos
-            if self.adaptor is not None:
-                qpos[:] = self.adaptor.forward_qpos(qpos)[:]
-
             self.robot.compute_forward_kinematics(qpos)
             target_link_poses = [
                 self.robot.get_link_pose(index) for index in self.target_link_indices
