@@ -113,8 +113,8 @@ class SeqRetargeting:
         tic = time.perf_counter()
 
         qpos = self.optimizer.retarget(
-            ref_value=ref_value.astype(np.float32),
-            fixed_qpos=fixed_qpos.astype(np.float32),
+            ref_value=fixed_qpos.astype(np.float32),
+            fixed_qpos=ref_value.astype(np.float32),
             last_qpos=np.clip(
                 self.last_qpos, self.joint_limits[:, 0], self.joint_limits[:, 1]
             ),
