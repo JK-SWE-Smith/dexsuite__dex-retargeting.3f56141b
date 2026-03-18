@@ -7,17 +7,13 @@ from dex_retargeting.robot_wrapper import RobotWrapper
 
 
 class KinematicAdaptor:
+
     def __init__(self, robot: RobotWrapper, target_joint_names: List[str]):
-        self.robot = robot
+        """TODO: Implement this function"""
         self.target_joint_names = target_joint_names
 
-        # Index mapping
-        self.idx_pin2target = np.array(
-            [robot.get_joint_index(n) for n in target_joint_names]
-        )
-
     @abstractmethod
-    def forward_qpos(self, qpos: np.ndarray) -> np.ndarray:
+    def forward_qpos(self, qpos: np.ndarray) ->np.ndarray:
         """
         Adapt the joint position for different kinematics constraints.
         Note that the joint order of this qpos is consistent with pinocchio
@@ -27,10 +23,11 @@ class KinematicAdaptor:
         Returns: the adapted qpos with the same shape as input
 
         """
+        """TODO: Implement this function"""
         pass
 
     @abstractmethod
-    def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
+    def backward_jacobian(self, jacobian: np.ndarray) ->np.ndarray:
         """
         Adapt the jacobian for different kinematics applications.
         Note that the joint order of this Jacobian is consistent with pinocchio
@@ -40,6 +37,7 @@ class KinematicAdaptor:
         Returns: the adapted jacobian with the same shape as input
 
         """
+        """TODO: Implement this function"""
         pass
 
 
@@ -54,8 +52,6 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
         offsets: List[float],
     ):
         super().__init__(robot, target_joint_names)
-
-        self.multipliers = np.array(multipliers)
         self.offsets = np.array(offsets)
 
         # Joint name check
