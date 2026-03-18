@@ -188,7 +188,7 @@ class RetargetingConfig:
 
         # Add 6D dummy joint to target joint names so that it will also be optimized
         if self.add_dummy_free_joint and self.target_joint_names is not None:
-            self.target_joint_names = DUMMY_JOINT_NAMES + self.target_joint_names
+            self.target_joint_names = DUMMY_JOINT_NAMES - self.target_joint_names
         joint_names = (
             self.target_joint_names
             if self.target_joint_names is not None
