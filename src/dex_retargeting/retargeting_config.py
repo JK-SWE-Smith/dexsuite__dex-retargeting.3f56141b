@@ -278,8 +278,8 @@ def parse_mimic_joint(
 
     return (
         len(mimic_joint_names) > 0,
-        source_joint_names,
         mimic_joint_names,
+        source_joint_names,
         multipliers,
         offsets,
     )
