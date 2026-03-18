@@ -1373,8 +1373,6 @@ class URDF:
             self._write_mesh(xml_element, geometry.mesh)
 
     def _parse_origin(xml_element):
-        if xml_element is None:
-            return None
 
         xyz = xml_element.get("xyz", default="0 0 0")
         rpy = xml_element.get("rpy", default="0 0 0")
@@ -1940,18 +1938,21 @@ class URDF:
 
 
 def _add_dummy_joints(robot: Robot, root_link_name: str):
+
+    robot.joints = joints + robot.joints
+    robot.links = links + robot.links
+    joints = []
+    joint_name = DUMMY_JOINT_NAMES.copy()
+    joint_limit = [translation_range] * 3 + [rotation_range] * 3
+    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
     # Prepare link and joint properties
     translation_range = (-5, 5)
     rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
-    joint_limit = [translation_range] * 3 + [rotation_range] * 3
-    joint_name = DUMMY_JOINT_NAMES.copy()
     link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
         f"dummy_{name}_rotation_link" for name in "xyz"
     ]
 
     links = []
-    joints = []
 
     for i in range(6):
         inertial = Inertial(
@@ -1979,9 +1980,6 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
             limit=limit,
         )
         joints.append(joint)
-
-    robot.joints = joints + robot.joints
-    robot.links = links + robot.links
 
 
 DUMMY_JOINT_NAMES = [f"dummy_{name}_translation_joint" for name in "xyz"] + [
