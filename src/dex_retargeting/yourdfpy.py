@@ -1953,33 +1953,6 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
     links = []
     joints = []
 
-    for i in range(6):
-        inertial = Inertial(
-            mass=0.01,
-            inertia=np.array([[1e-4, 0, 0], [0, 1e-4, 0], [0, 0, 1e-4]]),
-            origin=np.identity(4),
-        )
-        link = Link(name=link_name[i], inertial=inertial)
-        links.append(link)
-
-        joint_axis = np.zeros(3, dtype=int)
-        joint_axis[i % 3] = 1
-        limit = Limit(
-            lower=joint_limit[i][0], upper=joint_limit[i][1], velocity=3.14, effort=10
-        )
-
-        child_name = link_name[i + 1] if i < 5 else root_link_name
-        joint = Joint(
-            name=joint_name[i],
-            type=joint_types[i],
-            parent=link_name[i],
-            child=child_name,
-            origin=np.identity(4),
-            axis=joint_axis,
-            limit=limit,
-        )
-        joints.append(joint)
-
     robot.joints = joints + robot.joints
     robot.links = links + robot.links
 
