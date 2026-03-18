@@ -114,33 +114,29 @@ class Optimizer:
 
 
 class PositionOptimizer(Optimizer):
-    retargeting_type = "POSITION"
+    retargeting_type = 'POSITION'
 
-    def __init__(
-        self,
-        robot: RobotWrapper,
-        target_joint_names: List[str],
-        target_link_names: List[str],
-        target_link_human_indices: np.ndarray,
-        huber_delta=0.02,
-        norm_delta=4e-3,
-    ):
+    def __init__(self, robot: RobotWrapper, target_joint_names: List[str],
+        target_link_names: List[str], target_link_human_indices: np.ndarray,
+        huber_delta=0.02, norm_delta=0.004):
+        """TODO: Implement this function"""
         super().__init__(robot, target_joint_names, target_link_human_indices)
-        self.body_names = target_link_names
-        self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta)
+        self.target_link_names = target_link_names
+        self.huber_loss = torch.nn.SmoothL1Loss(beta=huber_delta, reduction="mean")
         self.norm_delta = norm_delta
 
-        # Sanity check and cache link indices
-        self.target_link_indices = self.get_link_indices(target_link_names)
+        # Computation cache for better performance
+        self.computed_link_names = list(set(target_link_names))
+        self.computed_link_indices = self.get_link_indices(self.computed_link_names)
 
-        self.opt.set_ftol_abs(1e-5)
+        self.opt.set_ftol_abs(1e-6)
 
-    def get_objective_function(
-        self, target_pos: np.ndarray, fixed_qpos: np.ndarray, last_qpos: np.ndarray
-    ):
+    def get_objective_function(self, target_pos: np.ndarray, fixed_qpos: np
+        .ndarray, last_qpos: np.ndarray):
+        """TODO: Implement this function"""
         qpos = np.zeros(self.num_joints)
         qpos[self.idx_pin2fixed] = fixed_qpos
-        torch_target_pos = torch.as_tensor(target_pos)
+        torch_target_pos = torch.as_tensor(target_pos, dtype=torch.float32)
         torch_target_pos.requires_grad_(False)
 
         def objective(x: np.ndarray, grad: np.ndarray) -> float:
@@ -152,23 +148,22 @@ class PositionOptimizer(Optimizer):
 
             self.robot.compute_forward_kinematics(qpos)
             target_link_poses = [
-                self.robot.get_link_pose(index) for index in self.target_link_indices
+                self.robot.get_link_pose(index) for index in self.computed_link_indices
             ]
-            body_pos = np.stack(
-                [pose[:3, 3] for pose in target_link_poses], axis=0
-            )  # (n ,3)
+            body_pos = np.array([pose[:3, 3] for pose in target_link_poses])
 
             # Torch computation for accurate loss and grad
-            torch_body_pos = torch.as_tensor(body_pos)
+            torch_body_pos = torch.as_tensor(body_pos, dtype=torch.float32)
             torch_body_pos.requires_grad_()
 
             # Loss term for kinematics retargeting based on 3D position error
-            huber_distance = self.huber_loss(torch_body_pos, torch_target_pos)
+            pos_dist = torch.norm(torch_body_pos - torch_target_pos, dim=1, keepdim=False)
+            huber_distance = self.huber_loss(pos_dist, torch.zeros_like(pos_dist))
             result = huber_distance.cpu().detach().item()
 
             if grad.size > 0:
                 jacobians = []
-                for i, index in enumerate(self.target_link_indices):
+                for i, index in enumerate(self.computed_link_indices):
                     link_body_jacobian = self.robot.compute_single_link_local_jacobian(
                         qpos, index
                     )[:3, ...]
@@ -177,7 +172,7 @@ class PositionOptimizer(Optimizer):
                     link_kinematics_jacobian = link_rot @ link_body_jacobian
                     jacobians.append(link_kinematics_jacobian)
 
-                # Note: the joint order in this jacobian is consistent pinocchio
+                # Note: the joint order in this jacobian is consistent with pinocchio
                 jacobians = np.stack(jacobians, axis=0)
                 huber_distance.backward()
                 grad_pos = torch_body_pos.grad.cpu().numpy()[:, None, :]
@@ -188,8 +183,7 @@ class PositionOptimizer(Optimizer):
                 else:
                     jacobians = jacobians[..., self.idx_pin2target]
 
-                # Compute the gradient to the qpos
-                grad_qpos = np.matmul(grad_pos, jacobians)
+                grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
                 grad_qpos += 2 * self.norm_delta * (x - last_qpos)
 

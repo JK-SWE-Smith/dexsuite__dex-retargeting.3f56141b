@@ -43,7 +43,7 @@ class KinematicAdaptor:
         pass
 
 
-class MimicJointKinematicAdaptor(KinematicAdaptor):
+class MimicJointKinematicAdaptor():
     def __init__(
         self,
         robot: RobotWrapper,
