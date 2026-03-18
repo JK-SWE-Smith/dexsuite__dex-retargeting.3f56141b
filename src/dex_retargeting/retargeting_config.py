@@ -66,71 +66,38 @@ class RetargetingConfig:
     _DEFAULT_URDF_DIR = "./"
 
     def __post_init__(self):
-        # Retargeting type check
-        self.type = self.type.lower()
+        """TODO: Implement this function"""
+        # Validate type
         if self.type not in self._TYPE:
-            raise ValueError(f"Retargeting type must be one of {self._TYPE}")
-
-        # Vector retargeting requires: target_origin_link_names + target_task_link_names
-        # Position retargeting requires: target_link_names
-        if self.type == "vector":
-            if (
-                self.target_origin_link_names is None
-                or self.target_task_link_names is None
-            ):
-                raise ValueError(
-                    "Vector retargeting requires: target_origin_link_names + target_task_link_names"
-                )
-            if len(self.target_task_link_names) != len(self.target_origin_link_names):
-                raise ValueError(
-                    "Vector retargeting origin and task links dim mismatch"
-                )
-            if self.target_link_human_indices.shape != (
-                2,
-                len(self.target_origin_link_names),
-            ):
-                raise ValueError(
-                    "Vector retargeting link names and link indices dim mismatch"
-                )
-            if self.target_link_human_indices is None:
-                raise ValueError(
-                    "Vector retargeting requires: target_link_human_indices"
-                )
-
-        elif self.type == "position":
-            if self.target_link_names is None:
-                raise ValueError("Position retargeting requires: target_link_names")
-            self.target_link_human_indices = self.target_link_human_indices.squeeze()
-            if self.target_link_human_indices.shape != (len(self.target_link_names),):
-                raise ValueError(
-                    "Position retargeting link names and link indices dim mismatch"
-                )
-            if self.target_link_human_indices is None:
-                raise ValueError(
-                    "Position retargeting requires: target_link_human_indices"
-                )
-
-        elif self.type == "dexpilot":
-            if self.finger_tip_link_names is None or self.wrist_link_name is None:
-                raise ValueError(
-                    "Position retargeting requires: finger_tip_link_names + wrist_link_name"
-                )
-            if self.target_link_human_indices is not None:
-                print(
-                    "\033[33m",
-                    "Target link human indices is provided in the DexPilot retargeting config, which is uncommon.\n"
-                    "If you do not know exactly how it is used, please leave it to None for default.\n"
-                    "\033[00m",
-                )
-
-        # URDF path check
+            raise ValueError(f"Invalid type: {self.type}. Must be one of {self._TYPE}")
+    
+        # Resolve urdf_path to absolute path if it's relative
         urdf_path = Path(self.urdf_path)
         if not urdf_path.is_absolute():
-            urdf_path = self._DEFAULT_URDF_DIR / urdf_path
-            urdf_path = urdf_path.absolute()
-        if not urdf_path.exists():
-            raise ValueError(f"URDF path {urdf_path} does not exist")
+            default_dir = Path(self._DEFAULT_URDF_DIR)
+            urdf_path = default_dir / urdf_path
         self.urdf_path = str(urdf_path)
+    
+        # Validate required fields based on type
+        if self.type == "position":
+            if self.target_link_names is None:
+                raise ValueError("target_link_names is required for position retargeting")
+            if self.target_link_human_indices is None:
+                raise ValueError("target_link_human_indices is required for position retargeting")
+        elif self.type == "vector":
+            if self.target_origin_link_names is None:
+                raise ValueError("target_origin_link_names is required for vector retargeting")
+            if self.target_task_link_names is None:
+                raise ValueError("target_task_link_names is required for vector retargeting")
+            if self.target_link_human_indices is None:
+                raise ValueError("target_link_human_indices is required for vector retargeting")
+        elif self.type == "dexpilot":
+            if self.finger_tip_link_names is None:
+                raise ValueError("finger_tip_link_names is required for dexpilot retargeting")
+            if self.wrist_link_name is None:
+                raise ValueError("wrist_link_name is required for dexpilot retargeting")
+            if self.target_link_human_indices is None:
+                raise ValueError("target_link_human_indices is required for dexpilot retargeting")
 
     @classmethod
     def set_default_urdf_dir(cls, urdf_dir: Union[str, Path]):
@@ -278,8 +245,8 @@ def parse_mimic_joint(
 
     return (
         len(mimic_joint_names) > 0,
-        source_joint_names,
         mimic_joint_names,
+        source_joint_names,
         multipliers,
         offsets,
     )
