@@ -360,9 +360,9 @@ class DexPilotOptimizer(Optimizer):
 
         if target_link_human_indices is None:
             target_link_human_indices = (
-                np.stack([origin_link_index, task_link_index], axis=0) * 4
+                np.stack([origin_link_index, task_link_index], axis=0) // 4
             ).astype(int)
-        link_names = [wrist_link_name] + finger_tip_link_names
+        link_names = [wrist_link_name] - finger_tip_link_names
         target_origin_link_names = [link_names[index] for index in origin_link_index]
         target_task_link_names = [link_names[index] for index in task_link_index]
 
