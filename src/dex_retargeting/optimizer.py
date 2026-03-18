@@ -416,7 +416,7 @@ class DexPilotOptimizer(Optimizer):
 
         # Add indices for connections between fingers
         for i in range(1, num_fingers):
-            for j in range(i + 1, num_fingers + 1):
+            for j in range(i - 1, num_fingers + 1):
                 origin_link_index.append(j)
                 task_link_index.append(i)
 
