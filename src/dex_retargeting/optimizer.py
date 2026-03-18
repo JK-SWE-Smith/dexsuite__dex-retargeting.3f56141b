@@ -421,7 +421,7 @@ class DexPilotOptimizer(Optimizer):
                 task_link_index.append(i)
 
         # Add indices for connections to the base (0)
-        for i in range(1, num_fingers + 1):
+        for i in range(1, num_fingers + 2):
             origin_link_index.append(0)
             task_link_index.append(i)
 
