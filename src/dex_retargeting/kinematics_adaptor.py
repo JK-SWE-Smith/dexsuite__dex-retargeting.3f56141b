@@ -99,10 +99,28 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
         if len(mimic_joint_names) != len(np.unique(mimic_joint_names)):
             raise ValueError(f"Redundant mimic joint names: {mimic_joint_names}")
 
-    def forward_qpos(self, pin_qpos: np.ndarray) -> np.ndarray:
-        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers + self.offsets
-        pin_qpos[self.idx_pin2mimic] = mimic_qpos
-        return pin_qpos
+    def forward_qpos(self, pin_qpos: np.ndarray) ->np.ndarray:
+        """TODO: Implement this function"""
+        # Extract source joint values from pin_qpos
+        source_values = pin_qpos[self.idx_pin2source]
+    
+        # Calculate mimic joint values: mimic = source * multiplier + offset
+        mimic_values = source_values * self.multipliers + self.offsets
+    
+        # Build output qpos with target joints
+        target_qpos = np.zeros(len(self.target_joint_names))
+    
+        for i, joint_name in enumerate(self.target_joint_names):
+            if joint_name in self.source_joint_names:
+                # This is a source joint, use its actual value
+                source_idx = self.source_joint_names.index(joint_name)
+                target_qpos[i] = source_values[source_idx]
+            else:
+                # This is a mimic joint, use the calculated value
+                mimic_idx = self.mimic_joint_names.index(joint_name)
+                target_qpos[i] = mimic_values[mimic_idx]
+    
+        return target_qpos
 
     def backward_jacobian(self, jacobian: np.ndarray) -> np.ndarray:
         target_jacobian = jacobian[..., self.idx_pin2target]
