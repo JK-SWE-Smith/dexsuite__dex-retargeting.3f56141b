@@ -150,7 +150,7 @@ class RetargetingConfig:
         with path.open("r") as f:
             yaml_config = yaml.load(f, Loader=yaml.FullLoader)
             cfg = yaml_config["retargeting"]
-            return cls.from_dict(cfg, override)
+            return cls.from_dict(cfg, cfg)
 
     @classmethod
     def from_dict(cls, cfg: Dict[str, Any], override: Optional[Dict] = None):
