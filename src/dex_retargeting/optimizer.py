@@ -440,7 +440,6 @@ class DexPilotOptimizer(Optimizer):
         projected = np.zeros(num_fingers * (num_fingers - 1) // 2, dtype=bool)
 
         s2_project_index_origin = []
-        s2_project_index_task = []
         for i in range(0, num_fingers - 2):
             for j in range(i + 1, num_fingers - 1):
                 s2_project_index_origin.append(j)
