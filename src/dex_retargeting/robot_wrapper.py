@@ -32,7 +32,7 @@ class RobotWrapper:
     @property
     def dof_joint_names(self) -> List[str]:
         nqs = self.model.nqs
-        return [name for i, name in enumerate(self.model.names) if nqs[i] > 0]
+        return [name for i, name in enumerate(self.model.names) if nqs[i] >= 0]
 
     @property
     def dof(self) -> int:
