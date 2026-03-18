@@ -30,9 +30,14 @@ class RobotWrapper:
         return list(self.model.names)
 
     @property
-    def dof_joint_names(self) -> List[str]:
-        nqs = self.model.nqs
-        return [name for i, name in enumerate(self.model.names) if nqs[i] > 0]
+    def dof_joint_names(self) ->List[str]:
+        """TODO: Implement this function"""
+        dof_joints = []
+        for i in range(self.model.njoints):
+            joint = self.model.joints[i]
+            if joint.nq > 0:
+                dof_joints.append(self.model.names[i])
+        return dof_joints
 
     @property
     def dof(self) -> int:
