@@ -297,7 +297,7 @@ class VectorOptimizer(Optimizer):
 
                 grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+                grad_qpos += 2 * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
 
