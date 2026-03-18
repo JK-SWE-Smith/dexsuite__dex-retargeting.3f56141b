@@ -60,7 +60,15 @@ class Optimizer:
         self.opt.set_upper_bounds((joint_limits[:, 1] + epsilon).tolist())
 
     def get_link_indices(self, target_link_names):
-        return [self.robot.get_link_index(link_name) for link_name in target_link_names]
+        link_names = self.robot.link_names
+        idx_pin2link = []
+        for target_link_name in target_link_names:
+            if target_link_name not in link_names:
+                raise ValueError(
+                    f"Link {target_link_name} given does not appear to be in robot XML."
+                )
+            idx_pin2link.append(link_names.index(target_link_name))
+        return np.array(idx_pin2link, dtype=int)
 
     def set_kinematic_adaptor(self, adaptor: KinematicAdaptor):
         self.adaptor = adaptor
