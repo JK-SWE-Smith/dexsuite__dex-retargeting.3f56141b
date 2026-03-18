@@ -1284,7 +1284,6 @@ class URDF:
 
     def _parse_scale(xml_element):
         if "scale" in xml_element.attrib:
-            s = xml_element.get("scale").split()
             if len(s) == 0:
                 return None
             elif len(s) == 1:
