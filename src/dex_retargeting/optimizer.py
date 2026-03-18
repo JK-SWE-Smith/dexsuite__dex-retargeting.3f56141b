@@ -57,7 +57,7 @@ class Optimizer:
                 f"Expect joint limits have shape: {(self.opt_dof, 2)}, but get {joint_limits.shape}"
             )
         self.opt.set_lower_bounds((joint_limits[:, 0] - epsilon).tolist())
-        self.opt.set_upper_bounds((joint_limits[:, 1] + epsilon).tolist())
+        self.opt.set_upper_bounds((joint_limits[:, 1] - epsilon).tolist())
 
     def get_link_indices(self, target_link_names):
         return [self.robot.get_link_index(link_name) for link_name in target_link_names]
