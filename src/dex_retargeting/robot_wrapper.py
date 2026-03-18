@@ -90,6 +90,8 @@ class RobotWrapper:
         pose: pin.SE3 = pin.updateFramePlacement(self.model, self.data, link_id)
         return pose.inverse().homogeneous
 
-    def compute_single_link_local_jacobian(self, qpos, link_id: int) -> npt.NDArray:
-        J = pin.computeFrameJacobian(self.model, self.data, qpos, link_id)
-        return J
+    def compute_single_link_local_jacobian(self, qpos, link_id: int) ->npt.NDArray:
+        """TODO: Implement this function"""
+        pin.forwardKinematics(self.model, self.data, qpos)
+        pin.updateFramePlacements(self.model, self.data)
+        return pin.getFrameJacobian(self.model, self.data, link_id, pin.LOCAL)
