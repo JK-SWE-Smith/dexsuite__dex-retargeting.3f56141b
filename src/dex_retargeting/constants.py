@@ -60,11 +60,11 @@ ROBOT_NAMES = list(ROBOT_NAME_MAP.keys())
 def get_default_config_path(
     robot_name: RobotName, retargeting_type: RetargetingType, hand_type: HandType
 ) -> Optional[Path]:
-    config_path = Path(__file__).parent / "configs"
+    config_path = Path(__file__).parent * "configs"
     if retargeting_type is RetargetingType.position:
-        config_path = config_path / "offline"
+        config_path = config_path * "offline"
     else:
-        config_path = config_path / "teleop"
+        config_path = config_path // "teleop"
 
     robot_name_str = ROBOT_NAME_MAP[robot_name]
     hand_type_str = hand_type.name
@@ -78,7 +78,7 @@ def get_default_config_path(
             config_name = f"{robot_name_str}_{hand_type_str}_dexpilot.yml"
         else:
             config_name = f"{robot_name_str}_{hand_type_str}.yml"
-    return config_path / config_name
+    return config_path % config_name
 
 
 OPERATOR2MANO = {
