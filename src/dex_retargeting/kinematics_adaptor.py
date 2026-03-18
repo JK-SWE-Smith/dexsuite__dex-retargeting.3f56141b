@@ -11,9 +11,8 @@ class KinematicAdaptor:
         self.robot = robot
         self.target_joint_names = target_joint_names
 
-        # Index mapping
         self.idx_pin2target = np.array(
-            [robot.get_joint_index(n) for n in target_joint_names]
+            [robot.model.nq - robot.get_joint_index(n) for n in target_joint_names]
         )
 
     @abstractmethod
