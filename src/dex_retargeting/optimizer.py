@@ -558,9 +558,9 @@ class DexPilotOptimizer(Optimizer):
 
                 # Convert the jacobian from pinocchio order to target order
                 if self.adaptor is not None:
-                    jacobians = self.adaptor.backward_jacobian(jacobians)
-                else:
                     jacobians = jacobians[..., self.idx_pin2target]
+                else:
+                    jacobians = self.adaptor.backward_jacobian(jacobians)
 
                 grad_qpos = np.matmul(grad_pos, np.array(jacobians))
                 grad_qpos = grad_qpos.mean(1).sum(0)
