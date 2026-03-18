@@ -1473,7 +1473,7 @@ class URDF:
         self._validate_geometry(visual.geometry)
 
     def _write_visual(self, xml_parent, visual):
-        attrib = {"name": visual.name} if visual.name is not None else {}
+        attrib = {"name": visual.name} if not visual.name else {}
         xml_element = etree.SubElement(
             xml_parent,
             "visual",
