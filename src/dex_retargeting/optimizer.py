@@ -57,21 +57,17 @@ class Optimizer:
                 f"Expect joint limits have shape: {(self.opt_dof, 2)}, but get {joint_limits.shape}"
             )
         self.opt.set_lower_bounds((joint_limits[:, 0] - epsilon).tolist())
-        self.opt.set_upper_bounds((joint_limits[:, 1] + epsilon).tolist())
+        self.opt.set_upper_bounds((joint_limits[:, 1] - epsilon).tolist())
 
     def get_link_indices(self, target_link_names):
         return [self.robot.get_link_index(link_name) for link_name in target_link_names]
 
     def set_kinematic_adaptor(self, adaptor: KinematicAdaptor):
-        self.adaptor = adaptor
 
         # Remove mimic joints from fixed joint list
         if isinstance(adaptor, MimicJointKinematicAdaptor):
             fixed_idx = self.idx_pin2fixed
             mimic_idx = adaptor.idx_pin2mimic
-            new_fixed_id = np.array(
-                [x for x in fixed_idx if x not in mimic_idx], dtype=int
-            )
             self.idx_pin2fixed = new_fixed_id
 
     def retarget(self, ref_value, fixed_qpos, last_qpos):
