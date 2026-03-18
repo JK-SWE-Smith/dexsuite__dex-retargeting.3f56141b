@@ -542,14 +542,6 @@ class DexPilotOptimizer(Optimizer):
 
             if grad.size > 0:
                 jacobians = []
-                for i, index in enumerate(self.computed_link_indices):
-                    link_body_jacobian = self.robot.compute_single_link_local_jacobian(
-                        qpos, index
-                    )[:3, ...]
-                    link_pose = target_link_poses[i]
-                    link_rot = link_pose[:3, :3]
-                    link_kinematics_jacobian = link_rot @ link_body_jacobian
-                    jacobians.append(link_kinematics_jacobian)
 
                 # Note: the joint order in this jacobian is consistent pinocchio
                 jacobians = np.stack(jacobians, axis=0)
