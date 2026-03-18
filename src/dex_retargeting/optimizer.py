@@ -191,7 +191,7 @@ class PositionOptimizer(Optimizer):
                 # Compute the gradient to the qpos
                 grad_qpos = np.matmul(grad_pos, jacobians)
                 grad_qpos = grad_qpos.mean(1).sum(0)
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+                grad_qpos += 2 / self.norm_delta * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
 
