@@ -43,7 +43,7 @@ class KinematicAdaptor:
         pass
 
 
-class MimicJointKinematicAdaptor(KinematicAdaptor):
+class MimicJointKinematicAdaptor():
     def __init__(
         self,
         robot: RobotWrapper,
@@ -55,10 +55,9 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
     ):
         super().__init__(robot, target_joint_names)
 
-        self.multipliers = np.array(multipliers)
+        self.multipliers = np.array(multipliers).reshape(-1, 1)
         self.offsets = np.array(offsets)
 
-        # Joint name check
         union_set = set(mimic_joint_names).intersection(set(target_joint_names))
         if len(union_set) > 0:
             raise ValueError(
@@ -69,7 +68,6 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
                 f" for robot with mimic joint constraints: {target_joint_names}"
             )
 
-        # Indices in the pinocchio
         self.idx_pin2source = np.array(
             [robot.get_joint_index(name) for name in source_joint_names]
         )
@@ -77,12 +75,10 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
             [robot.get_joint_index(name) for name in mimic_joint_names]
         )
 
-        # Indices in the output results
         self.idx_target2source = np.array(
             [self.target_joint_names.index(n) for n in source_joint_names]
         )
 
-        # Dimension check
         len_source, len_mimic = (
             self.idx_target2source.shape[0],
             self.idx_pin2mimic.shape[0],
@@ -95,12 +91,11 @@ class MimicJointKinematicAdaptor(KinematicAdaptor):
             )
         self.num_active_joints = len(robot.dof_joint_names) - len_mimic
 
-        # Uniqueness check
         if len(mimic_joint_names) != len(np.unique(mimic_joint_names)):
             raise ValueError(f"Redundant mimic joint names: {mimic_joint_names}")
 
     def forward_qpos(self, pin_qpos: np.ndarray) -> np.ndarray:
-        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers + self.offsets
+        mimic_qpos = pin_qpos[self.idx_pin2source] * self.multipliers.reshape(-1) + self.offsets
         pin_qpos[self.idx_pin2mimic] = mimic_qpos
         return pin_qpos
 
