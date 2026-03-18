@@ -1820,8 +1820,6 @@ class URDF:
 
             if len(link_names) == 0:
                 raise RuntimeError("No root link found for robot.")
-
-            root_link_name = link_names[0]
             _add_dummy_joints(robot, root_link_name)
 
         return robot
