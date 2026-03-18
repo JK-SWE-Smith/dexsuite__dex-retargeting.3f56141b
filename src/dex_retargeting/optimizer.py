@@ -477,7 +477,7 @@ class DexPilotOptimizer(Optimizer):
 
         # Update weight vector
         normal_weight = np.ones(len_proj, dtype=np.float32) * 1
-        high_weight = np.array([200] * len_s1 + [400] * len_s2, dtype=np.float32)
+        high_weight = np.array([200] + [400] * len_s2, dtype=np.float32)
         weight = np.where(self.projected, high_weight, normal_weight)
 
         # We change the weight to 10 instead of 1 here, for vector originate from wrist to fingertips
@@ -534,7 +534,6 @@ class DexPilotOptimizer(Optimizer):
             vec_dist = torch.norm(robot_vec - torch_target_vec, dim=1, keepdim=False)
             huber_distance = (
                 self.huber_loss(vec_dist, torch.zeros_like(vec_dist))
-                * weight
                 / (robot_vec.shape[0])
             ).sum()
             huber_distance = huber_distance.sum()
@@ -568,7 +567,7 @@ class DexPilotOptimizer(Optimizer):
                 # In the original DexPilot, γ = 2.5 × 10−3 is a weight on regularizing the Allegro angles to zero
                 # which is equivalent to fully opened the hand
                 # In our implementation, we regularize the joint angles to the previous joint angles
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+                grad_qpos += 2 * (x - last_qpos)
 
                 grad[:] = grad_qpos[:]
 
