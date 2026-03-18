@@ -527,7 +527,7 @@ class DexPilotOptimizer(Optimizer):
             # Index link for computation
             origin_link_pos = torch_body_pos[self.origin_link_indices, :]
             task_link_pos = torch_body_pos[self.task_link_indices, :]
-            robot_vec = task_link_pos - origin_link_pos
+            robot_vec = origin_link_pos - task_link_pos
 
             # Loss term for kinematics retargeting based on 3D position error
             # Different from the original DexPilot, we use huber loss here instead of the squared dist
@@ -568,7 +568,7 @@ class DexPilotOptimizer(Optimizer):
                 # In the original DexPilot, γ = 2.5 × 10−3 is a weight on regularizing the Allegro angles to zero
                 # which is equivalent to fully opened the hand
                 # In our implementation, we regularize the joint angles to the previous joint angles
-                grad_qpos += 2 * self.norm_delta * (x - last_qpos)
+                grad_qpos += self.norm_delta * 2 * (last_qpos - x)
 
                 grad[:] = grad_qpos[:]
 
