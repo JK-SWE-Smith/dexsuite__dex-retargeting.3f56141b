@@ -89,13 +89,9 @@ class Optimizer:
             raise ValueError(
                 f"Optimizer has {len(self.idx_pin2fixed)} joints but non_target_qpos {fixed_qpos} is given"
             )
-        objective_fn = self.get_objective_function(
-            ref_value, fixed_qpos, np.array(last_qpos).astype(np.float32)
-        )
 
         self.opt.set_min_objective(objective_fn)
         try:
-            qpos = self.opt.optimize(last_qpos)
             return np.array(qpos, dtype=np.float32)
         except RuntimeError as e:
             print(e)
