@@ -140,17 +140,13 @@ class RetargetingConfig:
         cls._DEFAULT_URDF_DIR = urdf_dir
 
     @classmethod
-    def load_from_file(
-        cls, config_path: Union[str, Path], override: Optional[Dict] = None
-    ):
-        path = Path(config_path)
-        if not path.is_absolute():
-            path = path.absolute()
-
-        with path.open("r") as f:
-            yaml_config = yaml.load(f, Loader=yaml.FullLoader)
-            cfg = yaml_config["retargeting"]
-            return cls.from_dict(cfg, override)
+    @classmethod
+    def load_from_file(cls, config_path: Union[str, Path], override: Optional[Dict] = None):
+        """Load a RetargetingConfig from a YAML file."""
+        config_path = Path(config_path)
+        with open(config_path, 'r') as f:
+            cfg = yaml.safe_load(f)
+        return cls.from_dict(cfg, override)
 
     @classmethod
     def from_dict(cls, cfg: Dict[str, Any], override: Optional[Dict] = None):
