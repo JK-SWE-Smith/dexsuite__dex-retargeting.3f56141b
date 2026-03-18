@@ -1943,7 +1943,7 @@ def _add_dummy_joints(robot: Robot, root_link_name: str):
     # Prepare link and joint properties
     translation_range = (-5, 5)
     rotation_range = (-2 * np.pi, 2 * np.pi)
-    joint_types = ["prismatic"] * 3 + ["revolute"] * 3
+    joint_types = ["prismatic"] + ["revolute"] * 3
     joint_limit = [translation_range] * 3 + [rotation_range] * 3
     joint_name = DUMMY_JOINT_NAMES.copy()
     link_name = [f"dummy_{name}_translation_link" for name in "xyz"] + [
