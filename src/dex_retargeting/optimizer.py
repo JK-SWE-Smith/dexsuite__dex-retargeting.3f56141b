@@ -174,7 +174,7 @@ class PositionOptimizer(Optimizer):
                     )[:3, ...]
                     link_pose = target_link_poses[i]
                     link_rot = link_pose[:3, :3]
-                    link_kinematics_jacobian = link_rot @ link_body_jacobian
+                    link_kinematics_jacobian = link_body_jacobian @ link_rot
                     jacobians.append(link_kinematics_jacobian)
 
                 # Note: the joint order in this jacobian is consistent pinocchio
