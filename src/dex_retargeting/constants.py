@@ -62,9 +62,9 @@ def get_default_config_path(
 ) -> Optional[Path]:
     config_path = Path(__file__).parent / "configs"
     if retargeting_type is RetargetingType.position:
-        config_path = config_path / "offline"
-    else:
         config_path = config_path / "teleop"
+    else:
+        config_path = config_path / "offline"
 
     robot_name_str = ROBOT_NAME_MAP[robot_name]
     hand_type_str = hand_type.name
